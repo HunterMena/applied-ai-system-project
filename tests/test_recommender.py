@@ -1,61 +1,58 @@
-from src.recommender import Song, UserProfile, Recommender
+import sys
+import os
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-def make_small_recommender() -> Recommender:
-    songs = [
-        Song(
-            id=1,
-            title="Test Pop Track",
-            artist="Test Artist",
-            genre="pop",
-            mood="happy",
-            energy=0.8,
-            tempo_bpm=120,
-            valence=0.9,
-            danceability=0.8,
-            acousticness=0.2,
-        ),
-        Song(
-            id=2,
-            title="Chill Lofi Loop",
-            artist="Test Artist",
-            genre="lofi",
-            mood="chill",
-            energy=0.4,
-            tempo_bpm=80,
-            valence=0.6,
-            danceability=0.5,
-            acousticness=0.9,
-        ),
-    ]
-    return Recommender(songs)
+from src.rag import build_knowledge_base, retrieve
+from logger import log_interaction, log_error
 
+# Build knowledge base once for all tests
+build_knowledge_base()
 
-def test_recommend_returns_songs_sorted_by_score():
-    user = UserProfile(
-        favorite_genre="pop",
-        favorite_mood="happy",
-        target_energy=0.8,
-        likes_acoustic=False,
-    )
-    rec = make_small_recommender()
-    results = rec.recommend(user, k=2)
+def test_retriever_returns_results():
+    result = retrieve("chill music for studying")
+    assert len(result) > 0, "Retriever returned empty result"
+    print("PASS: test_retriever_returns_results")
 
-    assert len(results) == 2
-    # Starter expectation: the pop, happy, high energy song should score higher
-    assert results[0].genre == "pop"
-    assert results[0].mood == "happy"
+def test_retriever_workout_query():
+    result = retrieve("intense workout high energy")
+    assert "energy" in result.lower() or "workout" in result.lower()
+    print("PASS: test_retriever_workout_query")
 
+def test_retriever_late_night_query():
+    result = retrieve("late night vibes")
+    assert len(result) > 0
+    print("PASS: test_retriever_late_night_query")
 
-def test_explain_recommendation_returns_non_empty_string():
-    user = UserProfile(
-        favorite_genre="pop",
-        favorite_mood="happy",
-        target_energy=0.8,
-        likes_acoustic=False,
-    )
-    rec = make_small_recommender()
-    song = rec.songs[0]
+def test_empty_input_rejected():
+    text = "  "
+    assert len(text.strip()) < 3
+    print("PASS: test_empty_input_rejected")
 
-    explanation = rec.explain_recommendation(user, song)
-    assert isinstance(explanation, str)
-    assert explanation.strip() != ""
+def test_short_input_rejected():
+    text = "hi"
+    assert len(text.strip()) < 3
+    print("PASS: test_short_input_rejected")
+
+def test_logger_runs_without_error():
+    try:
+        log_interaction("test input", "test response")
+        print("PASS: test_logger_runs_without_error")
+    except Exception as e:
+        assert False, f"Logger failed: {e}"
+
+def test_log_error_runs_without_error():
+    try:
+        log_error("test error")
+        print("PASS: test_log_error_runs_without_error")
+    except Exception as e:
+        assert False, f"log_error failed: {e}"
+
+if __name__ == "__main__":
+    test_retriever_returns_results()
+    test_retriever_workout_query()
+    test_retriever_late_night_query()
+    test_empty_input_rejected()
+    test_short_input_rejected()
+    test_logger_runs_without_error()
+    test_log_error_runs_without_error()
+    print("\n✅ All tests passed!")

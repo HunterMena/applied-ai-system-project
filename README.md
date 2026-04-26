@@ -1,238 +1,147 @@
-# 🎵 Music Recommender Simulation
+# 🎵 RAG-Powered Music Recommender
 
-## Project Summary
+## Original Project
+This project extends the **Module 3 Music Recommender Simulation** from CodePath's AI110 course. The original system represented songs and user taste profiles as data, then used a weighted scoring algorithm to match songs from a small CSV catalog to a hardcoded user profile based on genre, mood, energy, valence, tempo, danceability, and acousticness.
 
-In this project you will build and explain a small music recommender system.
+## Title and Summary
+The RAG-Powered Music Recommender is an AI system that takes natural language input from a user and returns personalized music recommendations with explanations. Instead of matching numbers to numbers like the original, this system understands what you mean when you say "late night vibes" or "sad and heartbroken" by retrieving relevant musical context before generating a response. It is faster, more flexible, and far more human to interact with.
 
-Your goal is to:
+## 📹 Demo Walkthrough
+[Watch the full video walkthrough here](https://www.loom.com/share/fa5b4236b9c940f38aa14a618543c071)
 
-- Represent songs and a user "taste profile" as data
-- Design a scoring rule that turns that data into recommendations
-- Evaluate what your system gets right and wrong
-- Reflect on how this mirrors real world AI recommenders
+## Architecture Overview
+![System Architecture](assets/architecture.png)
 
-Replace this paragraph with your own summary of what your version does.
+The system works in four stages:
+1. The user types a natural language mood or genre description
+2. The input validator checks that the input is meaningful
+3. The RAG retriever searches a local knowledge base of genre and mood descriptions using semantic similarity via ChromaDB and sentence-transformers
+4. The retrieved context plus the user input are sent to Claude which generates three personalized song or artist recommendations with explanations
+5. Every interaction is logged to app.log for reliability tracking
 
----
+## Setup Instructions
 
-## How The System Works
-
-Each song is scored against the user's taste profile, then the top-N results are returned. The `UserProfile` stores a preferred `genre`, `mood`, and numeric targets for energy, valence, tempo, danceability, and acousticness.
-
-### Algorithm Recipe
-
-```
-genre_match       = 2.0 if song.genre == user.favorite_genre else 0.0
-mood_match        = 1.0 if song.mood  == user.favorite_mood  else 0.0
-energy_score      = 2.0 * (1 - abs(song.energy       - target_energy))
-valence_score     = 1.0 * (1 - abs(song.valence      - target_valence))
-tempo_score       = 0.5 * max(0, 1 - abs(song.tempo_bpm - target_tempo) / 80)
-danceability_score= 0.5 * (1 - abs(song.danceability - target_danceability))
-acousticness_score= 0.5 * (1 - abs(song.acousticness - target_acousticness))
-
-total_score = sum of all above  # max 7.5
-```
-
-Genre and energy carry the most weight because they define the broadest and strongest vibe signals. Mood refines the result. Valence, tempo, danceability, and acousticness act as tiebreakers at 0.5 each.
-
-### Sample Terminal Output
-
-**High-Energy Pop**
-
-![High-Energy Pop profile recommendations](highenergy.png)
-
-**Chill Lofi**
-
-![Chill Lofi profile recommendations](chilllofi.png)
-
-**Deep Intense Rock**
-
-![Deep Intense Rock profile recommendations](deepintense.png)
-
-### Potential Biases
-
-- **Genre dominance** — the 2.0 genre bonus can push a mediocre genre-match above a great cross-genre song that fits the user's mood and energy perfectly.
-- **Mood under-representation** — at 1.0 point, mood is easily outweighed by energy closeness alone.
-- **Catalog skew** — if `songs.csv` has far more songs in one genre, that genre will flood the top-N regardless of fit.
-- **Static taste** — a single fixed profile cannot reflect how a listener's preferences shift by mood, time of day, or context.
-
----
-
-## Getting Started
-
-### Setup
-
-1. Create a virtual environment (optional but recommended):
-
-   ```bash
-   python -m venv .venv
-   source .venv/bin/activate      # Mac or Linux
-   .venv\Scripts\activate         # Windows
-
-2. Install dependencies
-
+**1. Clone the repository**
 ```bash
-pip install -r requirements.txt
+git clone https://github.com/HunterMena/applied-ai-system-project.git
+cd applied-ai-system-project
 ```
 
-3. Run the app:
-
+**2. Install dependencies**
 ```bash
-python -m src.main
+pip install anthropic chromadb sentence-transformers python-dotenv
 ```
 
-### Running Tests
+**3. Add your API key**
 
-Run the starter tests with:
+Create a `.env` file in the root of the project:
+ANTHROPIC_API_KEY=your-api-key-here
 
+**4. Run the app**
 ```bash
-pytest
+py -m src.main
 ```
 
-You can add more tests in `tests/test_recommender.py`.
+**5. Run the tests**
+```bash
+py tests/test_recommender.py
+```
 
----
+## Sample Interactions
 
-## Experiments You Tried
+ RAG-Powered Music Recommender
 
-Use this section to document the experiments you ran. For example:
+What are you in the mood for? (or type 'quit'): Late Night
+Batches: 100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 106.95it/s]
 
-- What happened when you changed the weight on genre from 2.0 to 0.5
-- What happened when you added tempo or valence to the score
-- How did your system behave for different types of users
+# Late Night Vibes 🌙
 
----
+Great choice! Here are three perfect picks for winding down:
 
-## Limitations and Risks
+**1. Frank Ocean - "Thinkin Bout You"**
+This smooth R&B track has that dreamy, moody quality that's perfect for late night reflection, with a warm vibe that just melts into the background.
 
-Summarize some limitations of your recommender.
+**2. Shlohmo - "Buried"**
+A gorgeous lo-fi instrumental that's atmospheric and introspective—ideal for those quiet, contemplative late night moments when you want something that feels intimate without demanding attention.
 
-Examples:
+**3. Cory Wong - "Butterfly"**
+This jazzy, soulful track has just enough warmth and melody to keep things interesting while maintaining that mellow energy that won't keep you wired when you're trying to wind down.
 
-- It only works on a tiny catalog
-- It does not understand lyrics or language
-- It might over favor one genre or mood
+Hope these help set the mood! 🎵
 
-You will go deeper on this in your model card.
+What are you in the mood for? (or type 'quit'): Road Trip
+Batches: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 86.05it/s]
 
----
+# Road Trip Playlist Recommendations 🚗
+
+Here are three awesome picks to keep the energy up on your adventure:
+
+**1. "Don't Stop Believin'" by Journey**
+This is the ultimate road trip anthem with its soaring vocals, infectious energy, and that chorus that basically demands singalongs—it's a classic for a reason!
+
+**2. "Walking on Sunshine" by Katrina & The Waves**
+Pure upbeat pop joy with an irresistible melody and feel-good vibes that'll have you and your passengers smiling the whole way there.
+
+**3. "Seven Nation Army" by The White Stripes**
+This rock track has that perfect mid-to-high energy with a catchy, memorable riff that's easy to get hyped about without being exhausting over long drives.
+
+All three have that sweet spot of being energetic, singalong-worthy, and just the right amount of fun to keep you engaged on the road. Have an amazing trip! 🎵
+
+What are you in the mood for? (or type 'quit'): Relaxing
+Batches: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 78.93it/s]
+
+# Relaxing Music Picks for You 🎵
+
+Here are three perfect picks to help you unwind:
+
+**1. Nujabes - "Feather"**
+This lo-fi jazz classic has that dreamy, warm vibe with smooth instrumentation and a laid-back tempo that just melts stress away. It's the definition of cozy background music!
+
+**2. Sade - "The Sweetest Taboo"**
+Sade's silky-smooth R&B vocals paired with minimal, elegant production create the perfect low-energy atmosphere for pure relaxation. Her voice alone is like a warm hug.
+
+**3. Chill Vibes by Ólafur Arnalds**
+This ambient piano piece is incredibly gentle with soft strings that create an almost meditative space—perfect when you want zero energy and maximum calm. It's like musical comfort food.
+
+Hope these help you find your zen! 😊 Let me know if you'd like more recommendations!
+
+What are you in the mood for? (or type 'quit'): 
+
+## Design Decisions
+
+**Why RAG?**
+The original system was limited to songs in a small CSV file and required hardcoded numeric profiles. RAG allows the system to understand natural language and ground its responses in real musical knowledge rather than guessing.
+
+**Why ChromaDB and sentence-transformers?**
+ChromaDB is lightweight and runs locally with no external database needed. The `all-MiniLM-L6-v2` sentence transformer model is small, fast, and accurate enough for this use case without requiring a GPU.
+
+**Why Claude Haiku?**
+Haiku is the fastest and most cost-efficient Claude model, which is ideal for a conversational app where low latency matters more than long-form reasoning.
+
+**Trade-offs**
+The knowledge base is manually written and small. A larger or automatically updated knowledge base would improve recommendation quality. The system also has no memory between sessions, so it cannot learn from past interactions.
+
+## Testing Summary
+![Test output](assets/tests.png)
+
+
+The system handled all tested inputs correctly. The main limitation discovered during testing is that the knowledge base only covers 8 genres and 8 moods, so very niche queries may not retrieve highly specific context.
 
 ## Reflection
+Building this project taught me that the gap between a rule-based system and an AI-powered one is not just about intelligence — it is about flexibility. The original recommender was transparent and explainable but completely rigid. Adding RAG meant the system could handle inputs it was never explicitly programmed for, which felt like a meaningful leap.
 
-Read and complete `model_card.md`:
+It also taught me that retrieval quality matters as much as generation quality. If the knowledge base returns irrelevant context, even a powerful language model will give a worse answer. The pipeline is only as strong as its weakest link.
 
-[**Model Card**](model_card.md)
+## Ethics and Limitations
 
-Write 1 to 2 paragraphs here about what you learned:
+**Limitations and biases**
+The knowledge base reflects mainstream Western music genres. Genres like Afrobeats, K-pop, Cumbia, or Qawwali are not represented, which means users asking for those styles will get poor results. The system also has no content filtering, so it could recommend music with explicit lyrics to any user.
 
-- about how recommenders turn data into predictions
-- about where bias or unfairness could show up in systems like this
+**Potential misuse**
+The system could be used to build filter bubbles by always recommending the same genres. To prevent this, future versions could add a diversity score that ensures recommendations span multiple genres.
 
+**What surprised me during testing**
+The retriever was better than expected at matching vague emotional language like "sad" to relevant mood descriptions. It was worse at handling very specific technical requests like "songs in 7/8 time signature" because that level of detail was not in the knowledge base.
 
----
-
-## 7. `model_card_template.md`
-
-Combines reflection and model card framing from the Module 3 guidance. :contentReference[oaicite:2]{index=2}  
-
-```markdown
-# 🎧 Model Card - Music Recommender Simulation
-
-## 1. Model Name
-
-Give your recommender a name, for example:
-
-> VibeFinder 1.0
-
----
-
-## 2. Intended Use
-
-- What is this system trying to do
-- Who is it for
-
-Example:
-
-> This model suggests 3 to 5 songs from a small catalog based on a user's preferred genre, mood, and energy level. It is for classroom exploration only, not for real users.
-
----
-
-## 3. How It Works (Short Explanation)
-
-Describe your scoring logic in plain language.
-
-- What features of each song does it consider
-- What information about the user does it use
-- How does it turn those into a number
-
-Try to avoid code in this section, treat it like an explanation to a non programmer.
-
----
-
-## 4. Data
-
-Describe your dataset.
-
-- How many songs are in `data/songs.csv`
-- Did you add or remove any songs
-- What kinds of genres or moods are represented
-- Whose taste does this data mostly reflect
-
----
-
-## 5. Strengths
-
-Where does your recommender work well
-
-You can think about:
-- Situations where the top results "felt right"
-- Particular user profiles it served well
-- Simplicity or transparency benefits
-
----
-
-## 6. Limitations and Bias
-
-Where does your recommender struggle
-
-Some prompts:
-- Does it ignore some genres or moods
-- Does it treat all users as if they have the same taste shape
-- Is it biased toward high energy or one genre by default
-- How could this be unfair if used in a real product
-
----
-
-## 7. Evaluation
-
-How did you check your system
-
-Examples:
-- You tried multiple user profiles and wrote down whether the results matched your expectations
-- You compared your simulation to what a real app like Spotify or YouTube tends to recommend
-- You wrote tests for your scoring logic
-
-You do not need a numeric metric, but if you used one, explain what it measures.
-
----
-
-## 8. Future Work
-
-If you had more time, how would you improve this recommender
-
-Examples:
-
-- Add support for multiple users and "group vibe" recommendations
-- Balance diversity of songs instead of always picking the closest match
-- Use more features, like tempo ranges or lyric themes
-
----
-
-## 9. Personal Reflection
-
-A few sentences about what you learned:
-
-- What surprised you about how your system behaved
-- How did building this change how you think about real music recommenders
-- Where do you think human judgment still matters, even if the model seems "smart"
-
+**AI collaboration**
+Claude was helpful when suggesting the structure for the RAG pipeline — specifically the idea of splitting the knowledge base into separate genre and mood files made retrieval more accurate. One instance where its suggestion was flawed was the original use of `chromadb.Client()` which is deprecated in newer versions of ChromaDB and caused an import error that had to be debugged manually.

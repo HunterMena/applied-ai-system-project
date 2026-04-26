@@ -1,0 +1,15 @@
+Lo-Fi Hip Hop: A mellow, atmospheric genre featuring looping beats, soft piano, and minimal lyrics. Energy is typically low (0.2-0.4), valence is neutral to warm. Best for studying, late nights, or winding down. Tempo is slow, around 70-90 BPM. Danceability is low.
+
+Pop: Upbeat and melodically driven, pop prioritizes catchy hooks and high energy (0.6-0.9). High danceability and valence. Best for workouts, parties, or boosting mood. Tempo ranges from 100-130 BPM.
+
+Rock: Guitar-driven and energetic, rock ranges from mid to high energy (0.5-0.9). Valence varies widely. Best for focus, anger release, or intense workouts. Tempo is usually 110-140 BPM.
+
+Jazz: Sophisticated and improvisational, jazz has low to mid energy (0.2-0.5). Warm valence, low danceability. Best for relaxing, dinner, or creative work. Tempo varies greatly.
+
+Hip Hop: Rhythm-heavy with strong beats and high danceability (0.7-0.9). Energy is mid to high. Best for confidence, motivation, or parties. Tempo ranges 80-100 BPM.
+
+Classical: Orchestral and dynamic, classical has wide energy ranges. Very low danceability. Best for studying, focus, or emotional processing. No fixed tempo.
+
+R&B: Smooth and soulful with mid energy (0.4-0.7). High valence and danceability. Best for romance, relaxing, or late night drives. Tempo around 80-110 BPM.
+
+Metal: Aggressive and intense with very high energy (0.8-1.0). Low valence typically. Best for rage, intense workouts, or adrenaline. Tempo is fast, 140-180 BPM.

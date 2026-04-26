@@ -1,64 +1,70 @@
-"""
-Command line runner for the Music Recommender Simulation.
-"""
-
+from dotenv import load_dotenv
 import os
+load_dotenv(dotenv_path=os.path.join(os.path.dirname(__file__), '..', '.env'))
+
 import sys
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-sys.path.insert(0, os.path.dirname(__file__))
+import anthropic
+from src.rag import build_knowledge_base, retrieve
+import logger
 
-from recommender import load_songs, recommend_songs
+client = anthropic.Anthropic(api_key=os.getenv("ANTHROPIC_API_KEY"))
 
+def validate_input(text: str):
+    """Check if user input is valid."""
+    if len(text.strip()) < 3:
+        return False, "Please describe your mood or a genre in more detail."
+    return True, None
 
-PROFILES = [
-    {
-        "name": "High-Energy Pop",
-        "prefs": {"genre": "pop", "mood": "happy", "energy": 0.9, "valence": 0.85, "danceability": 0.85},
-    },
-    {
-        "name": "Chill Lofi",
-        "prefs": {"genre": "lofi", "mood": "chill", "energy": 0.35, "valence": 0.55, "tempo_bpm": 75, "acousticness": 0.80},
-    },
-    {
-        "name": "Deep Intense Rock",
-        "prefs": {"genre": "rock", "mood": "intense", "energy": 0.95, "valence": 0.30, "tempo_bpm": 150, "danceability": 0.60},
-    },
-    # --- Adversarial / edge-case profiles ---
-    {
-        "name": "Conflicting: High Energy + Sad Mood",
-        "prefs": {"genre": "pop", "mood": "sad", "energy": 0.9, "valence": 0.20},
-    },
-    {
-        "name": "Edge Case: No Genre or Mood (Numeric Only)",
-        "prefs": {"energy": 0.5, "valence": 0.5, "tempo_bpm": 100, "danceability": 0.5, "acousticness": 0.5},
-    },
-    {
-        "name": "Edge Case: Perfect Mid-Values Across All Features",
-        "prefs": {"genre": "ambient", "mood": "focused", "energy": 0.5, "valence": 0.5, "tempo_bpm": 100, "danceability": 0.5, "acousticness": 0.5},
-    },
-]
+def get_rag_recommendation(user_input: str) -> str:
+    """Retrieve context then ask Claude for a recommendation."""
+    # Step 1: Retrieve relevant context from knowledge base
+    context = retrieve(user_input)
 
+    # Step 2: Build prompt with retrieved context
+    prompt = f"""You are a friendly music recommendation assistant.
 
-def run_profile(songs, profile, k=5):
-    print("\n" + "=" * 50)
-    print(f"  Profile: {profile['name']}")
-    print(f"  Prefs  : {profile['prefs']}")
-    print("=" * 50)
-    recommendations = recommend_songs(profile["prefs"], songs, k=k)
-    for i, (song, score, explanation) in enumerate(recommendations, start=1):
-        print(f"\n#{i}  {song['title']} by {song['artist']}")
-        print(f"    Score : {score:.2f} / 7.50")
-        print(f"    Why   : {explanation}")
-    print()
+Here is relevant context about genres and moods to help you answer:
+{context}
 
+Based on this context, recommend 3 songs or artists for someone who said:
+"{user_input}"
 
-def main() -> None:
-    base_dir = os.path.dirname(os.path.dirname(__file__))
-    songs = load_songs(os.path.join(base_dir, "data", "songs.csv"))
+For each recommendation give a 1-2 sentence explanation of why it fits.
+Be warm and conversational.
+"""
 
-    for profile in PROFILES:
-        run_profile(songs, profile)
+    # Step 3: Send to Claude
+    response = client.messages.create(
+        model="claude-haiku-4-5-20251001",
+        max_tokens=500,
+        messages=[{"role": "user", "content": prompt}]
+    )
 
+    return response.content[0].text
 
 if __name__ == "__main__":
-    main()
+    print("Building knowledge base...")
+    build_knowledge_base()
+    print("\n🎵 RAG-Powered Music Recommender\n")
+
+    while True:
+        user_input = input("What are you in the mood for? (or type 'quit'): ")
+
+        if user_input.lower() == "quit":
+            print("Goodbye!")
+            break
+
+        valid, message = validate_input(user_input)
+        if not valid:
+            print(f"{message}\n")
+            continue
+
+        try:
+            result = get_rag_recommendation(user_input)
+            logger.log_interaction(user_input, result, success=True)
+            print(f"\n{result}\n")
+        except Exception as e:
+            logger.log_error(str(e))
+            print(f"ERROR: {e}\n")

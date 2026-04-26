@@ -1,0 +1,15 @@
+Studying: Needs low energy, minimal lyrics, and slow tempo. Best genres are lo-fi, classical, or ambient. Avoid high danceability or loud sounds.
+
+Working Out: Needs high energy (0.8+), fast tempo (130+ BPM), and strong beat. Best genres are pop, hip hop, rock, or metal.
+
+Heartbreak: Needs low to mid valence, slower tempo, and emotional depth. Best genres are R&B, indie, or acoustic pop.
+
+Party: Needs high danceability, high energy, and upbeat valence. Best genres are pop, hip hop, or dance.
+
+Relaxing: Needs low energy, warm valence, and slow tempo. Best genres are lo-fi, jazz, or R&B.
+
+Focus/Deep Work: Needs mid energy with no distracting lyrics. Best genres are classical, jazz, or lo-fi.
+
+Road Trip: Needs mid to high energy, upbeat valence, and singalong quality. Best genres are pop or rock.
+
+Late Night: Needs low to mid energy, moody or warm valence. Best genres are lo-fi, R&B, or jazz.

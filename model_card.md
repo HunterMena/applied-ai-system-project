@@ -1,101 +1,119 @@
-# 🎧 Model Card: Music Recommender Simulation
-
----
+# 🎧 Model Card - RAG-Powered Music Recommender
 
 ## 1. Model Name
+**VibeFinder 2.0** — A RAG-Powered Music Recommendation System
 
-**VibeFinder 1.0**
-
----
-
-## 2. Goal / Task
-
-VibeFinder tries to suggest songs a user will enjoy based on their stated taste preferences. It does not predict anything — it scores every song in a catalog against a profile and returns the top 5 matches. Think of it as a search engine for vibe, not a prediction model.
+## 📹 Demo Walkthrough
+[Watch the full video walkthrough here](your-loom-link-here)
 
 ---
 
-## 3. Data Used
-
-- **Size:** 17 songs
-- **Features per song:** id, title, artist, genre, mood, energy, tempo_bpm, valence, danceability, acousticness
-- **Genres represented:** pop, lofi, rock, ambient, jazz, synthwave, indie pop, folk, electronic, classical, reggae, metal, soul, holiday
-- **Moods represented:** happy, chill, intense, relaxed, moody, focused, nostalgic, calm, energetic, laid-back, aggressive, yearning, festive
-- **Limits:** 17 songs is too small for a real app. Several moods (sad, romantic, melancholic) and genres (country, hip-hop, R&B) are missing entirely. The dataset skews toward mid-to-high energy tracks.
+## 2. Intended Use
+This system suggests 3 songs or artists based on a user's natural language description 
+of their mood, activity, or genre preference. It is built for the CodePath AI110 final 
+project and is intended for educational exploration of RAG-based AI systems. It is not 
+intended for production use or real music streaming platforms.
 
 ---
 
-## 4. Algorithm Summary
-
-For each song, the system awards points in two stages:
-
-1. **Categorical checks** — if the song's genre matches the user's favorite genre, add 2 points. If the mood matches, add 1 point. These are all-or-nothing: you either get the full bonus or zero.
-
-2. **Numeric closeness** — for each numeric feature the user cares about (energy, valence, tempo, danceability, acousticness), calculate how close the song's value is to the user's target. A perfect match scores the full weight; a far-off value scores near zero. Energy gets the highest weight (up to 2 points) because it's the strongest signal for how a song feels. Valence gets 1 point. Tempo, danceability, and acousticness each get 0.5 points.
-
-All points are added together (max 7.5) and songs are ranked from highest to lowest. The top 5 are returned with a plain-language explanation of why each one scored the way it did.
+## 3. How It Works (Short Explanation)
+When a user types something like "sad and heartbroken" or "intense workout," the system 
+first searches a local knowledge base of genre and mood descriptions to find the most 
+relevant musical context. That context is then combined with the user's input and sent 
+to Claude, an AI language model, which generates three personalized recommendations with 
+conversational explanations. The retrieval step ensures the AI is grounded in real 
+musical knowledge rather than making things up.
 
 ---
 
-## 5. Observed Behavior / Biases
+## 4. Data
+The knowledge base consists of two manually written text files:
 
-**Genre dominance:** The 2-point genre bonus is large enough that a mediocre genre-match beats a great cross-genre song almost every time. A pop song with average energy will outscore a perfect-energy jazz song just because of genre.
+- `genres.txt` contains descriptions of 8 genres: Lo-Fi Hip Hop, Pop, Rock, Jazz, 
+Hip Hop, Classical, R&B, and Metal. Each entry describes the genre's energy level, 
+tempo, danceability, and best use cases.
+- `moods.txt` contains descriptions of 8 moods: Studying, Working Out, Heartbreak, 
+Party, Relaxing, Focus/Deep Work, Road Trip, and Late Night. Each entry maps the mood 
+to recommended genres and audio features.
 
-**Silent mood miss:** If the user's requested mood doesn't exist in the catalog (e.g., "sad"), the mood bonus never fires and the system returns genre-driven results with no warning. The user has no idea their mood preference was ignored.
-
-**Score compression without categories:** When genre and mood are left out of the profile, all 17 songs cluster in a narrow score range (~3.9–4.0) and the ranking becomes nearly random. Numeric features alone can't meaningfully separate songs in a catalog this small.
-
-**Catalog skew:** Genres with more songs (lofi has 3, pop has 2) naturally produce better results than genres with only 1 song (rock, ambient). A rock fan is penalized not because the algorithm is wrong, but because the data is thin.
-
----
-
-## 6. Evaluation Process
-
-Six profiles were tested — three standard and three adversarial:
-
-| Profile | Purpose |
-|---|---|
-| High-Energy Pop | Baseline: genre + mood + energy all well-represented |
-| Chill Lofi | Baseline: low-energy, acoustic-leaning catalog match |
-| Deep Intense Rock | Baseline: thin catalog — only 1 true genre match |
-| Conflicting (High Energy + Sad Mood) | Adversarial: mood not in catalog |
-| Numeric Only | Edge case: no genre or mood provided |
-| Perfect Mid-Values | Edge case: all features at 0.5, genre is rare |
-
-Standard profiles produced expected results — the right songs rose to the top and the score gaps were large. The two biggest surprises: (1) the Numeric-Only profile tied all five recommendations within 0.14 points, proving that categorical features are structurally necessary; (2) the Conflicting profile silently fell back to genre-only results with no indication the mood was unmatched.
+The data reflects mainstream Western music and was written by the developer with 
+assistance from Claude. It does not represent global music diversity.
 
 ---
 
-## 7. Intended Use and Non-Intended Use
-
-**Intended use:**
-- Classroom demonstration of how content-based filtering works
-- Exploring how scoring weights affect recommendation quality
-- Learning how to represent user preferences as data
-
-**Not intended for:**
-- Real users choosing music to listen to
-- Any catalog larger than a few dozen songs (the weights were tuned for this dataset)
-- Making decisions about what music is "good" or "popular"
-- Users who expect their taste to be learned over time — this system has no memory and does not update from feedback
+## 5. Strengths
+- Handles natural language input that the original numeric system could not process
+- Retrieves contextually relevant knowledge before generating recommendations
+- Works well for common moods and mainstream genres
+- Gives warm, conversational explanations for each recommendation rather than just 
+listing song titles
+- Runs entirely locally except for the Claude API call
+- Logs all interactions for transparency and debugging
 
 ---
 
-## 8. Ideas for Improvement
+## 6. Limitations and Bias
+- The knowledge base only covers 8 genres and 8 moods, so niche or non-Western genres 
+like Afrobeats, K-pop, Cumbia, or Qawwali will return poor results
+- The system has no content filtering and may recommend explicit music to any user
+- There is no memory between sessions so the system cannot learn from past interactions 
+or personalize over time
+- The system could create filter bubbles by repeatedly recommending the same genres 
+that match the knowledge base most closely
+- Recommendations are generated by an AI and are not verified for accuracy — songs 
+or artists mentioned may not perfectly match the described characteristics
 
-1. **Mood fallback:** Map missing moods to the closest available one (e.g., sad → yearning, energetic → intense) so users with underrepresented moods still get personalized results instead of silent genre-only output.
+---
 
-2. **Diversity penalty:** After scoring, check if the top 5 are all from the same genre. If so, swap in the highest-scoring song from a different genre to prevent a filter bubble when the catalog is small.
+## 7. Evaluation
+The system was evaluated through two methods:
 
-3. **Data-driven tempo normalization:** Instead of dividing by a fixed 80 BPM, compute the actual tempo range from the catalog and normalize against that, so the tempo feature has consistent influence regardless of catalog composition.
+**Automated tests:** 7 out of 7 unit tests passed, covering retrieval accuracy, input 
+validation, and logging reliability.
+
+**Manual evaluation:** Three sample interactions were tested covering Late Night, Road 
+Trip, Relaxing, Intense Workout, and Sad/Heartbroken moods. In all cases the 
+recommendations felt appropriate and matched the retrieved context. The system struggled 
+most with very technical or niche requests that were not represented in the knowledge base.
+
+---
+
+## 8. Future Work
+- Expand the knowledge base to include 20+ genres and moods including non-Western music
+- Add a diversity scoring system to ensure recommendations span multiple genres
+- Add memory so the system can learn a user's preferences over multiple sessions
+- Add content filtering to flag explicit music for users who prefer clean versions
+- Connect to a real music API like Spotify to return playable links instead of just 
+artist and song names
+- Add confidence scoring so the AI can indicate when it is less certain about a 
+recommendation
 
 ---
 
 ## 9. Personal Reflection
+Building this project changed how I think about AI recommenders. Before this, I assumed 
+systems like Spotify's recommendation engine were mostly about matching numbers — energy 
+levels, tempo, genre tags. The original Module 3 project worked exactly that way and it 
+felt mechanical. Adding RAG made the system feel genuinely intelligent because it could 
+handle language it had never seen before.
 
-**Biggest learning moment:** The hardest part wasn't writing the scoring logic — it was realizing how much a small catalog distorts every result. When only 1 song matches a genre, the recommender isn't really recommending; it's just finding the only option. That made it clear why real systems need thousands of items before the math actually means anything.
+What surprised me most was how much the quality of the knowledge base mattered. Early 
+on when the text files were empty the system failed completely, even though the AI model 
+itself was powerful. This taught me that in RAG systems the retrieval layer is just as 
+important as the generation layer.
 
-**How AI tools helped, and when I double-checked:** AI was useful for quickly drafting the scoring formula and suggesting the `sorted()` vs `.sort()` distinction. But I had to verify the output manually — the formula looked right syntactically but I still needed to run it against real profiles to confirm the weights felt balanced. The adversarial profiles were the real test, not code review.
+I also learned that human judgment still matters even when the model seems smart. The AI 
+occasionally recommended songs that sounded plausible but did not quite fit the mood 
+described. A human curator would catch those mismatches immediately. This is why systems 
+like this should be tools that assist human decision-making rather than replace it entirely.
 
-**What surprised me about simple algorithms:** Even with seven hand-crafted rules and no machine learning at all, the output *feels* personalized. When Sunrise City came back as #1 for the pop/happy/0.8 profile with a clean reason ("genre match, mood match, energy closeness"), it felt like the system understood the user. That's a useful reminder: the "magic" in a recommender isn't always the model — it's the transparency and the framing.
+**AI Collaboration:**
+Claude was helpful throughout this project, particularly when designing the RAG pipeline 
+structure and writing the knowledge base content. The most useful suggestion was splitting 
+the knowledge base into separate genre and mood files, which improved retrieval accuracy 
+significantly.
 
-**What I'd try next:** I'd add a second pass after scoring that checks result diversity, and I'd build a simple feedback loop — thumbs up or down — that adjusts the genre weight up or down for the next run. That would turn VibeFinder from a static filter into something that actually learns.
+One instance where the AI suggestion was flawed was the original use of `chromadb.Client()` 
+which is deprecated in newer versions of ChromaDB. This caused an import error that required 
+manual debugging to fix by switching to `chromadb.EphemeralClient()`. It was a good reminder 
+that AI-generated code should always be tested and verified.
